@@ -177,9 +177,7 @@ class Tests extends OHCoreTestCase {
 		AgeType foundAgeType = ageTypeIoOperationRepository.findOneByCode(code);
 		foundAgeType.setFrom(0);
 		foundAgeType.setTo(1);
-		AgeType foundAgeType2 = ageTypeIoOperationRepository.findOneByCode(code);
-		foundAgeType2.setFrom(0);
-		foundAgeType2.setTo(1);
+		AgeType foundAgeType2 = new AgeType(code + "2", 0, 1, "Second age type");
 		List<AgeType> ageTypes = new ArrayList<>();
 		ageTypes.add(foundAgeType);
 		ageTypes.add(foundAgeType2);

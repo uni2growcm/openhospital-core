@@ -102,6 +102,13 @@ public class StaffBrowserManager {
 	 * @throws OHDataValidationException
 	 * @throws OHServiceException
 	 */
+	public boolean isPhoneUnique(String phone, Integer excludeCode) throws OHServiceException {
+		return ioOperations.getAllActive().stream()
+			.noneMatch(item -> (excludeCode == null || !excludeCode.equals(item.getCode()))
+				&& item.getPhone() != null
+				&& item.getPhone().trim().equalsIgnoreCase(phone.trim()));
+	}
+
 	private void validateStaff(Staff staff) throws OHDataValidationException, OHServiceException {
 		List<OHExceptionMessage> errors = new ArrayList<>();
 
@@ -118,6 +125,12 @@ public class StaffBrowserManager {
 		if (staff.getPosition() == null || staff.getPosition().trim().isEmpty()) {
 			errors.add(new OHExceptionMessage(
 				MessageBundle.getMessage("angal.staff.validation.position.required.msg")));
+		}
+
+		String phone = staff.getPhone();
+		if (phone != null && !phone.trim().isEmpty() && !isPhoneUnique(phone.trim(), staff.getCode())) {
+			errors.add(new OHExceptionMessage(
+				MessageBundle.getMessage("angal.staff.validation.phone.exists.msg")));
 		}
 
 		if (!errors.isEmpty()) {

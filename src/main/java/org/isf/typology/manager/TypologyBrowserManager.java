@@ -76,9 +76,14 @@ public class TypologyBrowserManager {
 				MessageBundle.getMessage("angal.common.thecodeistoolong.msg")));
 		}
 
+		String typologyCode = code;
 		if (description == null || description.trim().isEmpty()) {
 			errors.add(new OHExceptionMessage(
 				MessageBundle.getMessage("angal.common.pleaseinsertavaliddescription.msg")));
+		} else if (ioOperations.getByDescription(description.trim()).stream()
+			.anyMatch(item -> !item.getCode().equalsIgnoreCase(typologyCode))) {
+			errors.add(new OHExceptionMessage(
+				MessageBundle.getMessage("angal.common.descriptionalreadyinuse.msg")));
 		}
 
 		if (insert) {
