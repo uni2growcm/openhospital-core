@@ -27,6 +27,7 @@ import org.isf.maternity.model.*;
 import org.isf.typology.manager.TypologyBrowserManager;
 import org.isf.typology.model.Family;
 import org.isf.typology.model.Typology;
+import org.isf.utils.exception.OHDataValidationException;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,6 +35,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class Tests extends OHCoreTestCase {
 
@@ -114,5 +116,13 @@ public class Tests extends OHCoreTestCase {
 			assertThat(
 				manager.getTypologyByCode(typology.getCode())
 			).isNull();
+		}
+
+		@Test
+		void testDescriptionMustBeUniqueAcrossFamilies() throws Exception {
+			manager.newTypology(testTypology.setupDeliveryType());
+
+			assertThatThrownBy(() -> manager.newTypology(testTypology.setupVisitType()))
+				.isInstanceOf(OHDataValidationException.class);
 		}
 	}

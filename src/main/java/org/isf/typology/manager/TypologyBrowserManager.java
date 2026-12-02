@@ -80,10 +80,8 @@ public class TypologyBrowserManager {
 		if (description == null || description.trim().isEmpty()) {
 			errors.add(new OHExceptionMessage(
 				MessageBundle.getMessage("angal.common.pleaseinsertavaliddescription.msg")));
-		} else if (typology.getFamily() != null && ioOperations.getTypologies(typology.getFamily()).stream()
-			.anyMatch(item -> !item.getCode().equalsIgnoreCase(typologyCode)
-				&& item.getDescription() != null
-				&& item.getDescription().trim().equalsIgnoreCase(description.trim()))) {
+		} else if (ioOperations.getByDescription(description.trim()).stream()
+			.anyMatch(item -> !item.getCode().equalsIgnoreCase(typologyCode))) {
 			errors.add(new OHExceptionMessage(
 				MessageBundle.getMessage("angal.common.descriptionalreadyinuse.msg")));
 		}

@@ -22,7 +22,9 @@
 package org.isf.agetype.manager;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import org.isf.agetype.model.AgeType;
 import org.isf.agetype.service.AgeTypeIoOperations;
@@ -112,6 +114,13 @@ public class AgeTypeBrowserManager {
 	 */
 	protected void validateAgeTypes(List<AgeType> ageTypes) throws OHDataValidationException {
 		List<OHExceptionMessage> errors = new ArrayList<>();
+		Set<String> descriptions = new HashSet<>();
+		for (AgeType ageType : ageTypes) {
+			String description = ageType.getDescription();
+			if (description != null && !description.trim().isEmpty() && !descriptions.add(description.trim().toLowerCase())) {
+				errors.add(new OHExceptionMessage(MessageBundle.getMessage("angal.common.descriptionalreadyinuse.msg")));
+			}
+		}
 		for (int i = 1; i < ageTypes.size(); i++) {
 			if (ageTypes.get(i).getFrom() <= ageTypes.get(i - 1).getTo()) {
 				errors.add(new OHExceptionMessage(MessageBundle.getMessage("angal.agetype.overlappedrangespleasecheckthevalues.msg")));
