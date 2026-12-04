@@ -104,13 +104,10 @@ public class PatVacIoOperationRepositoryImpl implements PatVacIoOperationReposit
 		if (ageFrom == null && ageTo == null) {
 			return false;
 		}
-		if (ageFrom != null && ageFrom == 0 && ageTo != null && ageTo == 0) {
-			return false;
-		}
 		if (ageFrom != null && ageFrom == 0 && ageTo == null) {
 			return false;
 		}
-		return (ageFrom != null && ageFrom > 0) || ageTo != null;
+		return (ageFrom != null && ageFrom >= 0) || (ageTo != null && ageTo >= 0);
 	}
 
 	private Predicate buildAgePredicate(CriteriaBuilder cb, Path<?> patientPath, Integer ageFrom, Integer ageTo) {
@@ -121,7 +118,7 @@ public class PatVacIoOperationRepositoryImpl implements PatVacIoOperationReposit
 		birthDatePreds.add(cb.isNotNull(patientPath.get("birthDate")));
 		fallbackAgePreds.add(cb.isNull(patientPath.get("birthDate")));
 
-		if (ageFrom != null && ageFrom > 0) {
+		if (ageFrom != null && ageFrom >= 0) {
 			birthDatePreds.add(cb.lessThanOrEqualTo(patientPath.get("birthDate"), today.minusYears(ageFrom)));
 			fallbackAgePreds.add(cb.greaterThanOrEqualTo(patientPath.<Integer>get("age"), ageFrom));
 		}

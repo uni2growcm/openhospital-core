@@ -192,7 +192,7 @@ class Tests extends OHCoreTestCase {
 		int progYear;
 		int foundProgYear = 0;
 		setupTestPatientVaccine(true);
-		List<PatientVaccine> patientVaccineList = patvacIoOperation.getPatientVaccine(null, null, null, null, 'A', 0, 0);
+		List<PatientVaccine> patientVaccineList = patvacIoOperation.getPatientVaccine(null, null, null, null, 'A', null, null);
 		for (PatientVaccine patVac : patientVaccineList) {
 			if (patVac.getProgr() > foundProgYear) {
 				foundProgYear = patVac.getProgr();
@@ -361,7 +361,7 @@ class Tests extends OHCoreTestCase {
 		int progYear;
 		int foundProgYear = 0;
 		setupTestPatientVaccine(true);
-		List<PatientVaccine> patientVaccineList = patVacManager.getPatientVaccine(null, null, null, null, 'A', 0, 0);
+		List<PatientVaccine> patientVaccineList = patVacManager.getPatientVaccine(null, null, null, null, 'A', null, null);
 		for (PatientVaccine patVac : patientVaccineList) {
 			if (patVac.getProgr() > foundProgYear) {
 				foundProgYear = patVac.getProgr();
@@ -607,5 +607,42 @@ class Tests extends OHCoreTestCase {
 		PatientVaccine updated = patVacIoOperationRepository.findById(code).orElse(null);
 		assertThat(updated).isNotNull();
 		assertThat(updated.getVillage()).isEqualTo(newVillage);
+	}
+
+	@Test
+	void testPatientVaccineAgeFilterZeroToZero() throws Exception {
+		VaccineType vaccineType = testVaccineType.setup(false);
+		Vaccine vaccine = testVaccine.setup(vaccineType, false);
+		vaccineTypeIoOperationRepository.saveAndFlush(vaccineType);
+		vaccineIoOperationRepository.saveAndFlush(vaccine);
+
+		Patient newborn = testPatient.setup(false);
+		newborn.setBirthDate(java.time.LocalDate.now().minusMonths(3));
+		newborn.setAge(0);
+		patientIoOperationRepository.saveAndFlush(newborn);
+
+		Patient adult = testPatient.setup(false);
+		adult.setBirthDate(java.time.LocalDate.now().minusYears(30));
+		adult.setAge(30);
+		patientIoOperationRepository.saveAndFlush(adult);
+
+		PatientVaccine newbornVac = testPatientVaccine.setup(newborn, vaccine, true);
+		newbornVac.setProgr(101);
+		patVacIoOperationRepository.saveAndFlush(newbornVac);
+
+		PatientVaccine adultVac = testPatientVaccine.setup(adult, vaccine, true);
+		adultVac.setProgr(102);
+		patVacIoOperationRepository.saveAndFlush(adultVac);
+
+		List<PatientVaccine> result = patVacManager.getPatientVaccine(
+			vaccineType.getCode(), vaccine.getCode(), null, null, 'A', 0, 0);
+		assertThat(result).hasSize(1);
+		assertThat(result.get(0).getPatient().getCode()).isEqualTo(newborn.getCode());
+
+		org.springframework.data.domain.Page<PatientVaccine> pageResult = patVacManager.getPatientVaccinePage(
+			vaccineType.getCode(), vaccine.getCode(), null, null, 'A', 0, 0, "", "",
+			org.springframework.data.domain.PageRequest.of(0, 10));
+		assertThat(pageResult.getContent()).hasSize(1);
+		assertThat(pageResult.getContent().get(0).getPatient().getCode()).isEqualTo(newborn.getCode());
 	}
 }
