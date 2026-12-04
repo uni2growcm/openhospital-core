@@ -61,7 +61,7 @@ public class PatVacIoOperations {
 			timeFrom = timeFrom.minusWeeks(1);
 		}
 
-		return getPatientVaccine(null, null, timeFrom, timeTo, 'A', 0, 0);
+		return getPatientVaccine(null, null, timeFrom, timeTo, 'A', null, null);
 	}
 
 	/**
