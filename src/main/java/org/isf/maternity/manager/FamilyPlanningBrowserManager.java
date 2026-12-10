@@ -175,7 +175,8 @@ public class FamilyPlanningBrowserManager {
             );
         }
 
-        if (fp.getId() == null && hasActiveFamilyPlanning(fp.getPatient().getCode())) {
+        if (fp.getId() == null && fp.getStatus() == FPStatus.ACTIVE
+            && hasActiveFamilyPlanning(fp.getPatient().getCode())) {
             throw new OHServiceException(
                 new OHExceptionMessage(
                     MessageBundle.getMessage("angal.maternity.fpalreadyactive.msg")

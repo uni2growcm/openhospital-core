@@ -154,6 +154,21 @@ class FamilyPlanningTests extends OHCoreTestCase {
     }
 
     @Test
+    void testNonActiveFamilyPlanningCanBeCreatedForPatientWithActiveRecord() throws Exception {
+        Patient patient = testPatient.setup(false);
+        patientIoOperationRepository.save(patient);
+
+        FamilyPlanning active = testFamilyPlanning.setup(patient, pillMethod, false);
+        familyPlanningBrowserManager.newFamilyPlanning(active);
+
+        FamilyPlanning stopped = testFamilyPlanning.setup(patient, implantMethod, true);
+        stopped.setStatus(FPStatus.STOPPED);
+        FamilyPlanning created = familyPlanningBrowserManager.newFamilyPlanning(stopped);
+
+        assertThat(created.getStatus()).isEqualTo(FPStatus.STOPPED);
+    }
+
+    @Test
     void testSearchFamilyPlannings() throws Exception {
         Patient patient1 = testPatient.setup(false);
         patientIoOperationRepository.save(patient1);
