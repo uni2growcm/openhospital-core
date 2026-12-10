@@ -309,13 +309,15 @@ class Tests extends OHCoreTestCase {
 		Patient patient1 = testPatient.setup(false);
 		patient1.setFirstName("Mbida");
 		patient1.setSecondName("Christelle");
-		patient1.setAge(27);
+		patient1.setBirthDate(java.time.LocalDate.now().minusYears(27));
+		patient1.setAge(0);
 		patient1 = patientIoOperationRepository.save(patient1);
 
 		Patient patient2 = testPatient.setup(false);
 		patient2.setFirstName("Ateba");
 		patient2.setSecondName("Sandrine");
-		patient2.setAge(36);
+		patient2.setBirthDate(java.time.LocalDate.now().minusYears(36));
+		patient2.setAge(0);
 		patient2 = patientIoOperationRepository.save(patient2);
 
 		LocalDateTime now = LocalDateTime.now();
@@ -388,12 +390,14 @@ class Tests extends OHCoreTestCase {
 		Patient patient1 = testPatient.setup(false);
 		patient1.setFirstName("Fouda");
 		patient1.setSecondName("Annie");
-		patient1.setAge(24);
+		patient1.setBirthDate(java.time.LocalDate.now().minusYears(24));
+		patient1.setAge(0);
 		patient1 = patientIoOperationRepository.save(patient1);
 
 		Patient patient2 = testPatient.setup(false);
 		patient2.setFirstName("Bilong");
 		patient2.setSecondName("Martine");
+		patient2.setBirthDate(java.time.LocalDate.now().minusYears(38));
 		patient2.setAge(38);
 		patient2 = patientIoOperationRepository.save(patient2);
 

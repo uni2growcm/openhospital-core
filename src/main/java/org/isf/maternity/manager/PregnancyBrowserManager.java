@@ -21,9 +21,14 @@
  */
 package org.isf.maternity.manager;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import org.isf.maternity.model.Pregnancy;
+import org.isf.maternity.model.PregnancyStats;
 import org.isf.maternity.model.PregnancyStatus;
 import org.isf.maternity.model.RiskLevel;
 import org.isf.maternity.service.PregnancyIoOperation;
@@ -179,6 +184,95 @@ public class PregnancyBrowserManager {
 			lmpDateTo,
 			ageFrom,
 			ageTo
+		);
+	}
+
+	public Map<Integer, LocalDate> getNextVisitDatesByPregnancyIds(Collection<Integer> pregnancyIds)
+		throws OHServiceException {
+		return ioOperation.getNextVisitDatesByPregnancyIds(pregnancyIds);
+	}
+
+	public Map<Integer, LocalDateTime> getDeliveryDatesByPregnancyIds(Collection<Integer> pregnancyIds)
+		throws OHServiceException {
+		return ioOperation.getDeliveryDatesByPregnancyIds(pregnancyIds);
+	}
+
+	public PregnancyStats getPregnancyStats(
+		Integer patientCode,
+		String patientSearch,
+		RiskLevel riskLevel,
+		LocalDateTime fromDate,
+		LocalDateTime toDate,
+		LocalDateTime lmpDateFrom,
+		LocalDateTime lmpDateTo,
+		Integer ageFrom,
+		Integer ageTo
+	) throws OHServiceException {
+		List<Pregnancy> filtered = ioOperation.findAllFiltered(
+			patientCode,
+			patientSearch,
+			riskLevel,
+			fromDate,
+			toDate,
+			lmpDateFrom,
+			lmpDateTo,
+			ageFrom,
+			ageTo
+		);
+
+		List<Integer> ongoingIds = filtered.stream()
+			.filter(p -> p.getStatus() == PregnancyStatus.ONGOING && p.getId() != null)
+			.map(Pregnancy::getId)
+			.toList();
+		Map<Integer, LocalDate> nextVisitDates = ioOperation.getNextVisitDatesByPregnancyIds(ongoingIds);
+
+		LocalDate today = LocalDate.now();
+		LocalDate in14Days = today.plusDays(14);
+		LocalDate in7Days = today.plusDays(7);
+
+		long ongoingCount = 0;
+		long completedCount = 0;
+		long terminatedCount = 0;
+		long highRiskCount = 0;
+		long dueIn14DaysCount = 0;
+		long visitsThisWeekCount = 0;
+		List<LocalDate> dueDates = new ArrayList<>();
+
+		for (Pregnancy pregnancy : filtered) {
+			PregnancyStatus status = pregnancy.getStatus();
+			if (status == PregnancyStatus.ONGOING) {
+				ongoingCount++;
+				if (pregnancy.getRiskLevel() == RiskLevel.HIGH) {
+					highRiskCount++;
+				}
+				LocalDateTime edd = pregnancy.getEddScan() != null ? pregnancy.getEddScan() : pregnancy.getEddLmp();
+				if (edd != null) {
+					LocalDate eddDate = edd.toLocalDate();
+					if (!eddDate.isBefore(today) && !eddDate.isAfter(in14Days)) {
+						dueIn14DaysCount++;
+						dueDates.add(eddDate);
+					}
+				}
+				LocalDate nextVisit = nextVisitDates.get(pregnancy.getId());
+				if (nextVisit != null && !nextVisit.isBefore(today) && !nextVisit.isAfter(in7Days)) {
+					visitsThisWeekCount++;
+				}
+			} else if (status == PregnancyStatus.COMPLETED) {
+				completedCount++;
+			} else if (status == PregnancyStatus.TERMINATED) {
+				terminatedCount++;
+			}
+		}
+
+		return new PregnancyStats(
+			filtered.size(),
+			ongoingCount,
+			completedCount,
+			terminatedCount,
+			highRiskCount,
+			dueIn14DaysCount,
+			dueDates,
+			visitsThisWeekCount
 		);
 	}
 

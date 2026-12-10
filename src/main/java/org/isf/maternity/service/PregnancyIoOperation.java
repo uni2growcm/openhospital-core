@@ -22,7 +22,9 @@
 package org.isf.maternity.service;
 
 import org.isf.maternity.model.Pregnancy;
+import org.isf.maternity.model.PregnancyDelivery;
 import org.isf.maternity.model.PregnancyStatus;
+import org.isf.maternity.model.PregnancyVisit;
 import org.isf.maternity.model.RiskLevel;
 import org.isf.utils.db.TranslateOHServiceException;
 import org.isf.utils.exception.OHServiceException;
@@ -32,8 +34,13 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @Transactional(rollbackFor = OHServiceException.class)
@@ -41,9 +48,17 @@ import java.util.List;
 public class PregnancyIoOperation {
 
 	private final PregnancyIoOperationRepository repository;
+	private final PregnancyVisitIoOperationRepository visitRepository;
+	private final PregnancyDeliveryIoOperationRepository deliveryRepository;
 
-	public PregnancyIoOperation(PregnancyIoOperationRepository repository) {
+	public PregnancyIoOperation(
+		PregnancyIoOperationRepository repository,
+		PregnancyVisitIoOperationRepository visitRepository,
+		PregnancyDeliveryIoOperationRepository deliveryRepository
+	) {
 		this.repository = repository;
+		this.visitRepository = visitRepository;
+		this.deliveryRepository = deliveryRepository;
 	}
 
 	/**
@@ -140,6 +155,9 @@ public class PregnancyIoOperation {
 		Integer ageTo,
 		Pageable pageable
 	) throws OHServiceException {
+		LocalDate today = LocalDate.now();
+		LocalDate maxBirthDate = ageFrom != null ? today.minusYears(ageFrom) : null;
+		LocalDate minBirthDate = ageTo != null ? today.minusYears(ageTo + 1L) : null;
 		return repository.searchPregnancies(
 			patientCode,
 			patientSearch,
@@ -151,6 +169,8 @@ public class PregnancyIoOperation {
 			lmpDateTo,
 			ageFrom,
 			ageTo,
+			maxBirthDate,
+			minBirthDate,
 			pageable
 		);
 	}
@@ -166,17 +186,54 @@ public class PregnancyIoOperation {
 		Integer ageFrom,
 		Integer ageTo
 	) throws OHServiceException {
-		return repository.findAllFiltered(
+		LocalDate today = LocalDate.now();
+		LocalDate maxBirthDate = ageFrom != null ? today.minusYears(ageFrom) : null;
+		LocalDate minBirthDate = ageTo != null ? today.minusYears(ageTo + 1L) : null;
+		return repository.searchPregnancies(
 			patientCode,
 			patientSearch,
+			null,
 			riskLevel,
 			fromDate,
 			toDate,
 			lmpDateFrom,
 			lmpDateTo,
 			ageFrom,
-			ageTo
-		);
+			ageTo,
+			maxBirthDate,
+			minBirthDate,
+			Pageable.unpaged()
+		).getContent();
+	}
+
+	public Map<Integer, LocalDate> getNextVisitDatesByPregnancyIds(Collection<Integer> pregnancyIds)
+		throws OHServiceException {
+		if (pregnancyIds == null || pregnancyIds.isEmpty()) {
+			return Collections.emptyMap();
+		}
+		List<PregnancyVisit> visits = visitRepository.findByPregnancyIdInOrderByVisitDateDesc(pregnancyIds);
+		Map<Integer, LocalDate> result = new HashMap<>();
+		for (PregnancyVisit visit : visits) {
+			if (visit.getPregnancy() != null && visit.getPregnancy().getId() != null) {
+				result.putIfAbsent(visit.getPregnancy().getId(), visit.getNextAppointmentDate());
+			}
+		}
+		return result;
+	}
+
+	public Map<Integer, LocalDateTime> getDeliveryDatesByPregnancyIds(Collection<Integer> pregnancyIds)
+		throws OHServiceException {
+		if (pregnancyIds == null || pregnancyIds.isEmpty()) {
+			return Collections.emptyMap();
+		}
+		List<PregnancyDelivery> deliveries = deliveryRepository.findByPregnancyIdIn(pregnancyIds);
+		Map<Integer, LocalDateTime> result = new HashMap<>();
+		for (PregnancyDelivery delivery : deliveries) {
+			if (delivery.getPregnancy() != null && delivery.getPregnancy().getId() != null && delivery.getDeliveryDate() != null) {
+				result.putIfAbsent(delivery.getPregnancy().getId(), delivery.getDeliveryDate());
+			}
+		}
+		return result;
 	}
 
 	/**
