@@ -21,7 +21,6 @@
  */
 package org.isf.maternity.service;
 
-import feign.Param;
 import org.isf.maternity.model.Pregnancy;
 import org.isf.maternity.model.PregnancyStatus;
 import org.isf.maternity.model.RiskLevel;
@@ -29,8 +28,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -54,6 +55,65 @@ public interface PregnancyIoOperationRepository extends JpaRepository<Pregnancy,
 	Page<Pregnancy> findByDateBetween(
 		LocalDateTime from,
 		LocalDateTime to,
+		Pageable pageable
+	);
+
+	@Query(
+		value = """
+			SELECT p FROM Pregnancy p
+			LEFT JOIN p.patient pat
+			WHERE (:patientId IS NULL OR pat.code = :patientId)
+			  AND (:patientSearch IS NULL OR :patientSearch = ''
+			       OR LOWER(pat.name) LIKE LOWER(CONCAT('%', :patientSearch, '%'))
+			       OR CONCAT('', pat.code) LIKE CONCAT('%', :patientSearch, '%'))
+			  AND (:status IS NULL OR p.status = :status)
+			  AND (:riskLevel IS NULL OR p.riskLevel = :riskLevel)
+			  AND (:fromDate IS NULL OR p.date >= :fromDate)
+			  AND (:toDate IS NULL OR p.date <= :toDate)
+			  AND (:lmpDateFrom IS NULL OR p.lmp >= :lmpDateFrom)
+			  AND (:lmpDateTo IS NULL OR p.lmp <= :lmpDateTo)
+			  AND (:ageFrom IS NULL
+			       OR (pat.birthDate IS NOT NULL AND pat.birthDate <= :maxBirthDate)
+			       OR (pat.birthDate IS NULL AND pat.age >= :ageFrom))
+			  AND (:ageTo IS NULL
+			       OR (pat.birthDate IS NOT NULL AND pat.birthDate > :minBirthDate)
+			       OR (pat.birthDate IS NULL AND pat.age <= :ageTo))
+			ORDER BY p.date DESC, p.id DESC
+		""",
+		countQuery = """
+			SELECT COUNT(p) FROM Pregnancy p
+			LEFT JOIN p.patient pat
+			WHERE (:patientId IS NULL OR pat.code = :patientId)
+			  AND (:patientSearch IS NULL OR :patientSearch = ''
+			       OR LOWER(pat.name) LIKE LOWER(CONCAT('%', :patientSearch, '%'))
+			       OR CONCAT('', pat.code) LIKE CONCAT('%', :patientSearch, '%'))
+			  AND (:status IS NULL OR p.status = :status)
+			  AND (:riskLevel IS NULL OR p.riskLevel = :riskLevel)
+			  AND (:fromDate IS NULL OR p.date >= :fromDate)
+			  AND (:toDate IS NULL OR p.date <= :toDate)
+			  AND (:lmpDateFrom IS NULL OR p.lmp >= :lmpDateFrom)
+			  AND (:lmpDateTo IS NULL OR p.lmp <= :lmpDateTo)
+			  AND (:ageFrom IS NULL
+			       OR (pat.birthDate IS NOT NULL AND pat.birthDate <= :maxBirthDate)
+			       OR (pat.birthDate IS NULL AND pat.age >= :ageFrom))
+			  AND (:ageTo IS NULL
+			       OR (pat.birthDate IS NOT NULL AND pat.birthDate > :minBirthDate)
+			       OR (pat.birthDate IS NULL AND pat.age <= :ageTo))
+		"""
+	)
+	Page<Pregnancy> searchPregnancies(
+		@Param("patientId") Integer patientId,
+		@Param("patientSearch") String patientSearch,
+		@Param("status") PregnancyStatus status,
+		@Param("riskLevel") RiskLevel riskLevel,
+		@Param("fromDate") LocalDateTime fromDate,
+		@Param("toDate") LocalDateTime toDate,
+		@Param("lmpDateFrom") LocalDateTime lmpDateFrom,
+		@Param("lmpDateTo") LocalDateTime lmpDateTo,
+		@Param("ageFrom") Integer ageFrom,
+		@Param("ageTo") Integer ageTo,
+		@Param("maxBirthDate") LocalDate maxBirthDate,
+		@Param("minBirthDate") LocalDate minBirthDate,
 		Pageable pageable
 	);
 
