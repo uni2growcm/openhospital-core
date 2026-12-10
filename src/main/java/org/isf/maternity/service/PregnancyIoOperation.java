@@ -127,6 +127,58 @@ public class PregnancyIoOperation {
 		);
 	}
 
+	public Page<Pregnancy> searchPregnancies(
+		Integer patientCode,
+		String patientSearch,
+		PregnancyStatus status,
+		RiskLevel riskLevel,
+		LocalDateTime fromDate,
+		LocalDateTime toDate,
+		LocalDateTime lmpDateFrom,
+		LocalDateTime lmpDateTo,
+		Integer ageFrom,
+		Integer ageTo,
+		Pageable pageable
+	) throws OHServiceException {
+		return repository.searchPregnancies(
+			patientCode,
+			patientSearch,
+			status,
+			riskLevel,
+			fromDate,
+			toDate,
+			lmpDateFrom,
+			lmpDateTo,
+			ageFrom,
+			ageTo,
+			pageable
+		);
+	}
+
+	public List<Pregnancy> findAllFiltered(
+		Integer patientCode,
+		String patientSearch,
+		RiskLevel riskLevel,
+		LocalDateTime fromDate,
+		LocalDateTime toDate,
+		LocalDateTime lmpDateFrom,
+		LocalDateTime lmpDateTo,
+		Integer ageFrom,
+		Integer ageTo
+	) throws OHServiceException {
+		return repository.findAllFiltered(
+			patientCode,
+			patientSearch,
+			riskLevel,
+			fromDate,
+			toDate,
+			lmpDateFrom,
+			lmpDateTo,
+			ageFrom,
+			ageTo
+		);
+	}
+
 	/**
 	 * Get pregnancies created within a date range.
 	 *

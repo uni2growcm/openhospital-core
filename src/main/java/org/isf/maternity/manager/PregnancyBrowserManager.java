@@ -128,6 +128,60 @@ public class PregnancyBrowserManager {
 		);
 	}
 
+	public Page<Pregnancy> searchPregnancies(
+		Integer patientCode,
+		String patientSearch,
+		PregnancyStatus status,
+		RiskLevel riskLevel,
+		LocalDateTime fromDate,
+		LocalDateTime toDate,
+		LocalDateTime lmpDateFrom,
+		LocalDateTime lmpDateTo,
+		Integer ageFrom,
+		Integer ageTo,
+		int page,
+		int size
+	) throws OHServiceException {
+		Pageable pageable = PageRequest.of(page, size);
+		return ioOperation.searchPregnancies(
+			patientCode,
+			patientSearch,
+			status,
+			riskLevel,
+			fromDate,
+			toDate,
+			lmpDateFrom,
+			lmpDateTo,
+			ageFrom,
+			ageTo,
+			pageable
+		);
+	}
+
+	public List<Pregnancy> findAllFiltered(
+		Integer patientCode,
+		String patientSearch,
+		RiskLevel riskLevel,
+		LocalDateTime fromDate,
+		LocalDateTime toDate,
+		LocalDateTime lmpDateFrom,
+		LocalDateTime lmpDateTo,
+		Integer ageFrom,
+		Integer ageTo
+	) throws OHServiceException {
+		return ioOperation.findAllFiltered(
+			patientCode,
+			patientSearch,
+			riskLevel,
+			fromDate,
+			toDate,
+			lmpDateFrom,
+			lmpDateTo,
+			ageFrom,
+			ageTo
+		);
+	}
+
 	/**
 	 * Get pregnancies created in a date range.
 	 *
