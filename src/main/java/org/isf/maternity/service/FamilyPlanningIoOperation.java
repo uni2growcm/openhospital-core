@@ -61,6 +61,10 @@ public class FamilyPlanningIoOperation {
         return repository.findByPatient_CodeOrderByRegistrationDateDesc(patientCode);
     }
 
+    public FamilyPlanning getFamilyPlanningById(Integer familyPlanningId) throws OHServiceException {
+        return repository.findById(familyPlanningId).orElse(null);
+    }
+
     public Page<FamilyPlanning> searchFamilyPlannings(
         Integer patientCode,
         String methodCode,
@@ -70,6 +74,32 @@ public class FamilyPlanningIoOperation {
         Pageable pageable
     ) throws OHServiceException {
         return repository.searchFamilyPlannings(patientCode, methodCode, status, fromDate, toDate, pageable);
+    }
+
+    public Page<FamilyPlanning> searchFamilyPlanningsByFilters(
+        Integer patientCode,
+        String patientSearch,
+        String methodCode,
+        FPStatus status,
+        LocalDateTime registrationFrom,
+        LocalDateTime registrationTo,
+        LocalDateTime visitFrom,
+        LocalDateTime visitTo,
+        String visitTypeCode,
+        Pageable pageable
+    ) throws OHServiceException {
+        return repository.searchFamilyPlanningsByFilters(
+            patientCode,
+            patientSearch,
+            methodCode,
+            status,
+            registrationFrom,
+            registrationTo,
+            visitFrom,
+            visitTo,
+            visitTypeCode,
+            pageable
+        );
     }
 
     public Page<FamilyPlanning> getFamilyPlanningsByDateRange(

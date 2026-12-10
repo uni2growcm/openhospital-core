@@ -62,6 +62,10 @@ public class FamilyPlanningBrowserManager {
         return ioOperation.getFamilyPlanningsByPatient(patientCode);
     }
 
+    public FamilyPlanning getFamilyPlanningById(Integer familyPlanningId) throws OHServiceException {
+        return ioOperation.getFamilyPlanningById(familyPlanningId);
+    }
+
     public Page<FamilyPlanning> searchFamilyPlannings(
         Integer patientCode,
         String methodCode,
@@ -73,6 +77,34 @@ public class FamilyPlanningBrowserManager {
     ) throws OHServiceException {
         Pageable pageable = PageRequest.of(page, size);
         return ioOperation.searchFamilyPlannings(patientCode, methodCode, status, fromDate, toDate, pageable);
+    }
+
+    public Page<FamilyPlanning> searchFamilyPlanningsByFilters(
+        Integer patientCode,
+        String patientSearch,
+        String methodCode,
+        FPStatus status,
+        LocalDateTime registrationFrom,
+        LocalDateTime registrationTo,
+        LocalDateTime visitFrom,
+        LocalDateTime visitTo,
+        String visitTypeCode,
+        int page,
+        int size
+    ) throws OHServiceException {
+        Pageable pageable = PageRequest.of(page, size);
+        return ioOperation.searchFamilyPlanningsByFilters(
+            patientCode,
+            patientSearch,
+            methodCode,
+            status,
+            registrationFrom,
+            registrationTo,
+            visitFrom,
+            visitTo,
+            visitTypeCode,
+            pageable
+        );
     }
 
     public Page<FamilyPlanning> getFamilyPlanningsByDateRange(

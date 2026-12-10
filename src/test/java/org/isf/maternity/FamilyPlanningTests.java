@@ -203,6 +203,52 @@ class FamilyPlanningTests extends OHCoreTestCase {
     }
 
     @Test
+    void testSearchFamilyPlanningsByPatientAndVisitFilters() throws Exception {
+        Patient patient = testPatient.setup(false);
+        patientIoOperationRepository.save(patient);
+
+        LocalDateTime now = LocalDateTime.now();
+        FamilyPlanning familyPlanning = testFamilyPlanning.setup(patient, implantMethod, true);
+        familyPlanning.setRegistrationDate(now.minusDays(10));
+        familyPlanning = familyPlanningBrowserManager.newFamilyPlanning(familyPlanning);
+
+        FamilyPlanningVisit visit = testFamilyPlanningVisit.setup(familyPlanning, followupVisitType, true);
+        visit.setVisitDate(now.minusDays(3));
+        familyPlanningVisitBrowserManager.newVisit(visit);
+
+        Page<FamilyPlanning> matching = familyPlanningBrowserManager.searchFamilyPlanningsByFilters(
+            null,
+            "TestFirstName TestSecondName",
+            "IMPLANT",
+            FPStatus.ACTIVE,
+            now.minusDays(15),
+            now,
+            now.minusDays(5),
+            now,
+            "FOLLOWUP",
+            0,
+            10
+        );
+        assertThat(matching.getContent()).hasSize(1);
+        assertThat(matching.getContent().get(0).getPatient().getCode()).isEqualTo(patient.getCode());
+
+        Page<FamilyPlanning> outsideVisitRange = familyPlanningBrowserManager.searchFamilyPlanningsByFilters(
+            null,
+            "TestFirstName TestSecondName",
+            null,
+            null,
+            null,
+            null,
+            now.minusDays(2),
+            now,
+            null,
+            0,
+            10
+        );
+        assertThat(outsideVisitRange.getContent()).isEmpty();
+    }
+
+    @Test
     void testFamilyPlanningVisitFullFlow() throws Exception {
         Patient patient = testPatient.setup(false);
         patientIoOperationRepository.save(patient);
