@@ -305,6 +305,139 @@ class Tests extends OHCoreTestCase {
 	}
 
 	@Test
+	void testSearchPregnanciesWithPatientSearchAndAgeRange() throws Exception {
+		Patient patient1 = testPatient.setup(false);
+		patient1.setFirstName("Mbida");
+		patient1.setSecondName("Christelle");
+		patient1.setAge(27);
+		patient1 = patientIoOperationRepository.save(patient1);
+
+		Patient patient2 = testPatient.setup(false);
+		patient2.setFirstName("Ateba");
+		patient2.setSecondName("Sandrine");
+		patient2.setAge(36);
+		patient2 = patientIoOperationRepository.save(patient2);
+
+		LocalDateTime now = LocalDateTime.now();
+
+		Pregnancy p1 = new Pregnancy(patient1, now.minusDays(10), now.minusDays(40));
+		p1.setRiskLevel(RiskLevel.HIGH);
+		p1.setStatus(PregnancyStatus.ONGOING);
+		p1 = pregnancyBrowserManager.newPregnancy(p1);
+
+		Pregnancy p2 = new Pregnancy(patient2, now.minusDays(5), now.minusDays(20));
+		p2.setRiskLevel(RiskLevel.LOW);
+		p2.setStatus(PregnancyStatus.COMPLETED);
+		p2 = pregnancyBrowserManager.newPregnancy(p2);
+
+		Page<Pregnancy> byName = pregnancyBrowserManager.searchPregnancies(
+			null, "mbida", null, null,
+			null, null, null, null,
+			null, null,
+			0, 20
+		);
+		assertThat(byName.getContent()).hasSize(1);
+		assertThat(byName.getContent().get(0).getId()).isEqualTo(p1.getId());
+
+		// Filter by patient code string
+		Page<Pregnancy> byCode = pregnancyBrowserManager.searchPregnancies(
+			null, String.valueOf(patient2.getCode()), null, null,
+			null, null, null, null,
+			null, null,
+			0, 20
+		);
+		assertThat(byCode.getContent()).hasSize(1);
+		assertThat(byCode.getContent().get(0).getId()).isEqualTo(p2.getId());
+
+		Page<Pregnancy> byAgeYoung = pregnancyBrowserManager.searchPregnancies(
+			null, null, null, null,
+			null, null, null, null,
+			20, 30,
+			0, 20
+		);
+		assertThat(byAgeYoung.getContent())
+			.extracting(Pregnancy::getId)
+			.contains(p1.getId())
+			.doesNotContain(p2.getId());
+
+		Page<Pregnancy> byAgeOlder = pregnancyBrowserManager.searchPregnancies(
+			null, null, null, null,
+			null, null, null, null,
+			31, 40,
+			0, 20
+		);
+		assertThat(byAgeOlder.getContent())
+			.extracting(Pregnancy::getId)
+			.contains(p2.getId())
+			.doesNotContain(p1.getId());
+
+		// Combined filters
+		Page<Pregnancy> combined = pregnancyBrowserManager.searchPregnancies(
+			null, "christelle", PregnancyStatus.ONGOING, RiskLevel.HIGH,
+			now.minusDays(15), now,
+			now.minusDays(45), now.minusDays(35),
+			25, 30,
+			0, 20
+		);
+		assertThat(combined.getContent()).hasSize(1);
+		assertThat(combined.getContent().get(0).getId()).isEqualTo(p1.getId());
+	}
+
+	@Test
+	void testFindAllFilteredPregnancies() throws Exception {
+		Patient patient1 = testPatient.setup(false);
+		patient1.setFirstName("Fouda");
+		patient1.setSecondName("Annie");
+		patient1.setAge(24);
+		patient1 = patientIoOperationRepository.save(patient1);
+
+		Patient patient2 = testPatient.setup(false);
+		patient2.setFirstName("Bilong");
+		patient2.setSecondName("Martine");
+		patient2.setAge(38);
+		patient2 = patientIoOperationRepository.save(patient2);
+
+		LocalDateTime now = LocalDateTime.now();
+
+		Pregnancy p1 = new Pregnancy(patient1, now.minusDays(8), now.minusDays(30));
+		p1.setRiskLevel(RiskLevel.HIGH);
+		p1.setStatus(PregnancyStatus.ONGOING);
+		p1 = pregnancyBrowserManager.newPregnancy(p1);
+
+		Pregnancy p2 = new Pregnancy(patient1, now.minusDays(4), now.minusDays(15));
+		p2.setRiskLevel(RiskLevel.HIGH);
+		p2.setStatus(PregnancyStatus.COMPLETED);
+		p2 = pregnancyBrowserManager.newPregnancy(p2);
+
+		Pregnancy p3 = new Pregnancy(patient2, now.minusDays(2), now.minusDays(10));
+		p3.setRiskLevel(RiskLevel.MEDIUM);
+		p3.setStatus(PregnancyStatus.TERMINATED);
+		p3 = pregnancyBrowserManager.newPregnancy(p3);
+
+		// Returns all statuses for matching patientSearch and riskLevel
+		List<Pregnancy> filtered = pregnancyBrowserManager.findAllFiltered(
+			null, "fouda", RiskLevel.HIGH,
+			null, null, null, null,
+			20, 30
+		);
+		assertThat(filtered)
+			.extracting(Pregnancy::getId)
+			.containsExactlyInAnyOrder(p1.getId(), p2.getId())
+			.doesNotContain(p3.getId());
+
+		// Filter by age range matching only patient2
+		List<Pregnancy> olderOnly = pregnancyBrowserManager.findAllFiltered(
+			null, null, null,
+			null, null, null, null,
+			35, 45
+		);
+		assertThat(olderOnly)
+			.extracting(Pregnancy::getId)
+			.contains(p3.getId())
+			.doesNotContain(p1.getId(), p2.getId());
+	}
+
+	@Test
 	void testPregnancyDeliveryBrowserManagerFullFlow() throws Exception {
 
 		// ARRANGE
