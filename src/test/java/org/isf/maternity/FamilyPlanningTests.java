@@ -154,6 +154,21 @@ class FamilyPlanningTests extends OHCoreTestCase {
     }
 
     @Test
+    void testNonActiveFamilyPlanningCanBeCreatedForPatientWithActiveRecord() throws Exception {
+        Patient patient = testPatient.setup(false);
+        patientIoOperationRepository.save(patient);
+
+        FamilyPlanning active = testFamilyPlanning.setup(patient, pillMethod, false);
+        familyPlanningBrowserManager.newFamilyPlanning(active);
+
+        FamilyPlanning stopped = testFamilyPlanning.setup(patient, implantMethod, true);
+        stopped.setStatus(FPStatus.STOPPED);
+        FamilyPlanning created = familyPlanningBrowserManager.newFamilyPlanning(stopped);
+
+        assertThat(created.getStatus()).isEqualTo(FPStatus.STOPPED);
+    }
+
+    @Test
     void testSearchFamilyPlannings() throws Exception {
         Patient patient1 = testPatient.setup(false);
         patientIoOperationRepository.save(patient1);
@@ -200,6 +215,52 @@ class FamilyPlanningTests extends OHCoreTestCase {
             null, null, null, now.minusDays(7), now, 0, 10
         );
         assertThat(byDate.getContent()).allMatch(p -> !p.getRegistrationDate().isBefore(now.minusDays(7)));
+    }
+
+    @Test
+    void testSearchFamilyPlanningsByPatientAndVisitFilters() throws Exception {
+        Patient patient = testPatient.setup(false);
+        patientIoOperationRepository.save(patient);
+
+        LocalDateTime now = LocalDateTime.now();
+        FamilyPlanning familyPlanning = testFamilyPlanning.setup(patient, implantMethod, true);
+        familyPlanning.setRegistrationDate(now.minusDays(10));
+        familyPlanning = familyPlanningBrowserManager.newFamilyPlanning(familyPlanning);
+
+        FamilyPlanningVisit visit = testFamilyPlanningVisit.setup(familyPlanning, followupVisitType, true);
+        visit.setVisitDate(now.minusDays(3));
+        familyPlanningVisitBrowserManager.newVisit(visit);
+
+        Page<FamilyPlanning> matching = familyPlanningBrowserManager.searchFamilyPlanningsByFilters(
+            null,
+            "TestFirstName TestSecondName",
+            "IMPLANT",
+            FPStatus.ACTIVE,
+            now.minusDays(15),
+            now,
+            now.minusDays(5),
+            now,
+            "FOLLOWUP",
+            0,
+            10
+        );
+        assertThat(matching.getContent()).hasSize(1);
+        assertThat(matching.getContent().get(0).getPatient().getCode()).isEqualTo(patient.getCode());
+
+        Page<FamilyPlanning> outsideVisitRange = familyPlanningBrowserManager.searchFamilyPlanningsByFilters(
+            null,
+            "TestFirstName TestSecondName",
+            null,
+            null,
+            null,
+            null,
+            now.minusDays(2),
+            now,
+            null,
+            0,
+            10
+        );
+        assertThat(outsideVisitRange.getContent()).isEmpty();
     }
 
     @Test
