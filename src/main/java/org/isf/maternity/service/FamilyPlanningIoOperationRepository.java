@@ -66,4 +66,40 @@ public interface FamilyPlanningIoOperationRepository extends JpaRepository<Famil
         @Param("toDate") LocalDateTime toDate,
         Pageable pageable
     );
+
+    @Query("""
+        SELECT f FROM FamilyPlanning f
+        JOIN f.patient p
+        WHERE (:patientId IS NULL OR p.code = :patientId)
+          AND (:patientSearch IS NULL OR
+               LOWER(CONCAT(p.firstName, ' ', p.secondName)) LIKE LOWER(CONCAT('%', :patientSearch, '%')) OR
+               CAST(p.code AS string) = :patientSearch)
+          AND (:methodCode IS NULL OR f.currentMethod.code = :methodCode)
+          AND (:status IS NULL OR f.status = :status)
+          AND (:registrationFrom IS NULL OR f.registrationDate >= :registrationFrom)
+          AND (:registrationTo IS NULL OR f.registrationDate <= :registrationTo)
+          AND (
+              (:visitFrom IS NULL AND :visitTo IS NULL AND :visitTypeCode IS NULL) OR
+              EXISTS (
+                  SELECT v.id FROM FamilyPlanningVisit v
+                  WHERE v.familyPlanning = f
+                    AND (:visitFrom IS NULL OR v.visitDate >= :visitFrom)
+                    AND (:visitTo IS NULL OR v.visitDate <= :visitTo)
+                    AND (:visitTypeCode IS NULL OR v.visitType.code = :visitTypeCode)
+              )
+          )
+        ORDER BY f.registrationDate DESC
+    """)
+    Page<FamilyPlanning> searchFamilyPlanningsByFilters(
+        @Param("patientId") Integer patientId,
+        @Param("patientSearch") String patientSearch,
+        @Param("methodCode") String methodCode,
+        @Param("status") FPStatus status,
+        @Param("registrationFrom") LocalDateTime registrationFrom,
+        @Param("registrationTo") LocalDateTime registrationTo,
+        @Param("visitFrom") LocalDateTime visitFrom,
+        @Param("visitTo") LocalDateTime visitTo,
+        @Param("visitTypeCode") String visitTypeCode,
+        Pageable pageable
+    );
 }
