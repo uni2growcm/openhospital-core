@@ -25,6 +25,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import org.isf.hiv.model.HIVVisit;
+import org.isf.hiv.model.HIVVisit.PCRResult;
 import org.isf.hiv.service.HIVVisitIoOperations;
 import org.isf.utils.exception.OHServiceException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -102,6 +103,20 @@ public class HIVVisitManager {
 	 */
 	public Page<HIVVisit> getVisitsByInfantId(Integer infantId, Pageable pageable) throws OHServiceException {
 		return ioOperations.findVisitsByInfantId(infantId, pageable);
+	}
+
+	public Page<HIVVisit> searchVisitsByFilters(
+		Integer infantId,
+		LocalDateTime dateFrom,
+		LocalDateTime dateTo,
+		PCRResult pcrResult,
+		Pageable pageable) throws OHServiceException {
+		return ioOperations.searchVisitsByFilters(
+			infantId,
+			dateFrom,
+			dateTo,
+			pcrResult,
+			pageable);
 	}
 
 	/**

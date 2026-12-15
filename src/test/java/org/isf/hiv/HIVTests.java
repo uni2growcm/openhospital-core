@@ -159,6 +159,73 @@ class HIVTests extends OHCoreTestCase {
 	}
 
 	@Test
+	void testHIVInfantAndVisitSearchFilters() throws Exception {
+		Patient patient = testPatient.setup(false);
+		patient.setFirstName("Amina");
+		patient.setSecondName("Junior");
+		patient.setBirthDate(LocalDate.now().minusMonths(12));
+		patient = patientIoOperationRepository.save(patient);
+
+		HIVInfant infant = testHIVInfant.setup(patient, null, HIVInfantStatus.ACTIVE, false);
+		infant.setFeedingType(FeedingType.MATERNAL);
+		infant = hivInfantManager.newInfant(infant);
+
+		LocalDate today = LocalDate.now();
+		Page<HIVInfant> unfilteredPage = hivInfantManager.searchInfantsByFilters(
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			PageRequest.of(0, 10));
+		assertThat(unfilteredPage.getTotalElements()).isEqualTo(1);
+
+		Page<HIVInfant> ageFilteredPage = hivInfantManager.searchInfantsByFilters(
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			today,
+			today.minusMonths(25),
+			PageRequest.of(0, 10));
+		assertThat(ageFilteredPage.getTotalElements()).isEqualTo(1);
+
+		Page<HIVInfant> infantPage = hivInfantManager.searchInfantsByFilters(
+			"Amina",
+			HIVInfantStatus.ACTIVE,
+			FeedingType.MATERNAL,
+			null,
+			null,
+			null,
+			null,
+			today,
+			today.minusMonths(25),
+			PageRequest.of(0, 10));
+
+		assertThat(infantPage.getTotalElements()).isEqualTo(1);
+
+		HIVVisit visit = testHIVVisit.setup(infant, PCRResult.NEGATIVE, false);
+		visit.setVisitDate(LocalDateTime.now().minusDays(1));
+		hivVisitManager.newVisit(visit);
+
+		Page<HIVVisit> visitPage = hivVisitManager.searchVisitsByFilters(
+			infant.getId(),
+			LocalDateTime.now().minusDays(2),
+			LocalDateTime.now(),
+			PCRResult.NEGATIVE,
+			PageRequest.of(0, 10));
+
+		assertThat(visitPage.getTotalElements()).isEqualTo(1);
+	}
+
+	@Test
 	void testHIVInfantValidationPatientNull() throws Exception {
 		HIVInfant infant = testHIVInfant.setup(null, null, HIVInfantStatus.ACTIVE, false);
 		infant.setPatient(null);

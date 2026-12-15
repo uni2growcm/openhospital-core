@@ -30,12 +30,14 @@ import org.isf.hiv.model.HIVInfant.FeedingType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface HIVInfantIoOperationRepository extends JpaRepository<HIVInfant, Integer> {
+public interface HIVInfantIoOperationRepository
+	extends JpaRepository<HIVInfant, Integer>, JpaSpecificationExecutor<HIVInfant> {
 
 	List<HIVInfant> findByPatient_Code(Integer patientCode);
 
@@ -58,4 +60,5 @@ public interface HIVInfantIoOperationRepository extends JpaRepository<HIVInfant,
 		@Param("startDateFrom") LocalDate startDateFrom,
 		@Param("startDateTo") LocalDate startDateTo,
 		Pageable pageable);
+
 }

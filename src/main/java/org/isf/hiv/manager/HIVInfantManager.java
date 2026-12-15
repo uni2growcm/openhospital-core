@@ -81,4 +81,28 @@ public class HIVInfantManager {
 			patientCode, status, feedingType,
 			dateFrom, dateTo, startDateFrom, startDateTo, pageable);
 	}
+
+	public Page<HIVInfant> searchInfantsByFilters(
+		String patientSearch,
+		HIVInfantStatus status,
+		FeedingType feedingType,
+		LocalDate registrationFrom,
+		LocalDate registrationTo,
+		LocalDate followUpFrom,
+		LocalDate followUpTo,
+		LocalDate oldestBirthDate,
+		LocalDate newestBirthDate,
+		Pageable pageable) throws OHServiceException {
+		return ioOperations.searchInfantsByFilters(
+			patientSearch,
+			status,
+			feedingType,
+			registrationFrom,
+			registrationTo,
+			followUpFrom,
+			followUpTo,
+			oldestBirthDate,
+			newestBirthDate,
+			pageable);
+	}
 }
