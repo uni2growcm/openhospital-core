@@ -32,3 +32,4 @@ source step_a180_add_countries_permissions.sql;
 source step_a181_add_article_families_permissions.sql;
 source step_a182_add_settings_permissions.sql;
 source step_a183_add_typologies_permissions.sql;
+source step_a184_add_delivery_father_phone.sql;
