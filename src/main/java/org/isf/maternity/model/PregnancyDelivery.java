@@ -140,6 +140,10 @@ public class PregnancyDelivery extends Auditable<String> {
 	@Column(name = "PRGDLV_FATHER_PROFESSION")
 	private String fatherProfession;
 
+	@Nullable
+	@Column(name = "PRGDLV_FATHER_PHONE")
+	private String fatherPhone;
+
 	@Version
 	@Column(name = "PRGDLV_LOCK")
 	private Integer lock;
@@ -322,6 +326,14 @@ public class PregnancyDelivery extends Auditable<String> {
 
 	public void setFatherProfession(String fatherProfession) {
 		this.fatherProfession = fatherProfession;
+	}
+
+	public String getFatherPhone() {
+		return fatherPhone;
+	}
+
+	public void setFatherPhone(String fatherPhone) {
+		this.fatherPhone = fatherPhone;
 	}
 
 	public String getFeedingMode() {
