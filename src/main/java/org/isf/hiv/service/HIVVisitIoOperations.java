@@ -57,6 +57,7 @@ public class HIVVisitIoOperations {
 	 * @throws OHServiceException if an error occurs during the save operation
 	 */
 	public HIVVisit saveVisit(HIVVisit visit) throws OHServiceException {
+		validateVisit(visit);
 		return repository.save(visit);
 	}
 
@@ -68,7 +69,18 @@ public class HIVVisitIoOperations {
 	 * @throws OHServiceException if an error occurs during the update operation
 	 */
 	public HIVVisit updateVisit(HIVVisit visit) throws OHServiceException {
+		validateVisit(visit);
 		return repository.save(visit);
+	}
+
+	private void validateVisit(HIVVisit visit) {
+		if (visit.getVisitDate() == null) {
+			throw new IllegalArgumentException("maternity.hiv.visit_date_required");
+		}
+		if (visit.getNextAppointmentDate() != null
+			&& !visit.getNextAppointmentDate().isAfter(visit.getVisitDate().toLocalDate())) {
+			throw new IllegalArgumentException("maternity.hiv.next_visit_after_visit_error");
+		}
 	}
 
 	/**

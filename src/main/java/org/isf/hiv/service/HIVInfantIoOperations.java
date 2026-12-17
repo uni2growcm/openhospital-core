@@ -22,6 +22,7 @@
 package org.isf.hiv.service;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -66,6 +67,7 @@ public class HIVInfantIoOperations {
 	 * @throws OHServiceException if an error occurs during the save operation
 	 */
 	public HIVInfant saveInfant(HIVInfant infant) throws OHServiceException {
+		validateInfant(infant);
 		return repository.save(infant);
 	}
 
@@ -77,7 +79,30 @@ public class HIVInfantIoOperations {
 	 * @throws OHServiceException if an error occurs during the update operation
 	 */
 	public HIVInfant updateInfant(HIVInfant infant) throws OHServiceException {
+		validateInfant(infant);
 		return repository.save(infant);
+	}
+
+	private void validateInfant(HIVInfant infant) {
+		if (infant.getPatient() == null || infant.getMother() == null) {
+			throw new IllegalArgumentException("maternity.hiv.parent_required");
+		}
+		if (infant.getPatient().getCode().equals(infant.getMother().getCode())) {
+			throw new IllegalArgumentException("maternity.hiv.parent_same_as_patient");
+		}
+		if (infant.getRegistrationDate() == null || infant.getRegistrationDate().isAfter(LocalDateTime.now())) {
+			throw new IllegalArgumentException("maternity.hiv.registration_future_error");
+		}
+		if (infant.getStatus() == null) {
+			throw new IllegalArgumentException("maternity.hiv.status_required");
+		}
+		if (infant.getGestationalAge() != null && (infant.getGestationalAge() < 0 || infant.getGestationalAge() > 42)) {
+			throw new IllegalArgumentException("maternity.hiv.gestational_age_error");
+		}
+		if (infant.getFollowUpStartDate() == null || (infant.getFollowUpEndDate() != null
+			&& infant.getFollowUpEndDate().isBefore(infant.getFollowUpStartDate()))) {
+			throw new IllegalArgumentException("maternity.hiv.follow_up_dates_error");
+		}
 	}
 
 	/**
