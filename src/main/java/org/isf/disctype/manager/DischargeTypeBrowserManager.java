@@ -135,6 +135,11 @@ public class DischargeTypeBrowserManager {
 		}
 		if (dischargeType.getDescription().isEmpty()) {
 			errors.add(new OHExceptionMessage(MessageBundle.getMessage("angal.common.pleaseinsertavaliddescription.msg")));
+		} else if (errors.isEmpty() && getDischargeType().stream()
+			.anyMatch(item -> !item.getCode().equalsIgnoreCase(key)
+				&& item.getDescription() != null
+				&& item.getDescription().trim().equalsIgnoreCase(dischargeType.getDescription().trim()))) {
+			errors.add(new OHExceptionMessage(MessageBundle.getMessage("angal.common.descriptionalreadyinuse.msg")));
 		}
 		if (!errors.isEmpty()) {
 			throw new OHDataValidationException(errors);

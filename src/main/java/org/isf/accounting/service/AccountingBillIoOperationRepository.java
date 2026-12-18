@@ -57,7 +57,7 @@ public interface AccountingBillIoOperationRepository extends JpaRepository<Bill,
 	@Query(value = "select b from Bill b where b.status='O' and b.billPatient.id = :patID")
 	List<Bill> findAllPendindBillsByBillPatient(@Param("patID") int patID);
 
-	@Query(value = "select bi.bill from BillItems bi where bi.itemDescription = :desc and bi.bill.date >= :dateFrom and bi.bill.date < :dateTo")
+	@Query(value = "select bi.bill from BillItems bi where bi.active = 1 and bi.itemDescription = :desc and bi.bill.date >= :dateFrom and bi.bill.date < :dateTo")
 	List<Bill> findAllWhereDatesAndBillItem(@Param("dateFrom") LocalDateTime dateFrom, @Param("dateTo") LocalDateTime dateTo, @Param("desc") String desc);
 
 	@Query(value = "select distinct b.user FROM Bill b ORDER BY b.user asc")
@@ -118,6 +118,17 @@ public interface AccountingBillIoOperationRepository extends JpaRepository<Bill,
 		@Param("dateTo") LocalDateTime dateTo,
 		@Param("patient") Patient patient,
 		@Param("guarantor") User guarantor);
+
+	@Query("SELECT COALESCE(SUM(b.balance), 0) FROM Bill b WHERE b.status = 'O' AND b.active = 1 "
+		+ "AND b.guarantor.userName = :userName AND b.id <> :excludedBillId")
+	double sumOpenBalanceByGuarantor(@Param("userName") String userName, @Param("excludedBillId") int excludedBillId);
+
+	@Query("SELECT b.guarantor.userName, COALESCE(SUM(b.balance), 0) FROM Bill b WHERE b.status = 'O' AND b.active = 1 "
+		+ "AND b.guarantor IS NOT NULL GROUP BY b.guarantor.userName")
+	List<Object[]> sumOpenBalanceGroupByGuarantor();
+
+	@Query("SELECT u.guarantorQuota FROM User u WHERE u.userName = :userName")
+	Double findGuarantorQuota(@Param("userName") String userName);
 
 	@Query("SELECT COALESCE(SUM(b.balance), 0) FROM Bill b WHERE " +
 		"(:status IS NULL OR b.status = :status) AND " +

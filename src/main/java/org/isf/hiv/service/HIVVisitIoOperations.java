@@ -25,6 +25,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import org.isf.hiv.model.HIVVisit;
+import org.isf.hiv.model.HIVVisit.PCRResult;
 import org.isf.utils.db.TranslateOHServiceException;
 import org.isf.utils.exception.OHServiceException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -68,6 +69,17 @@ public class HIVVisitIoOperations {
 	 */
 	public HIVVisit updateVisit(HIVVisit visit) throws OHServiceException {
 		return repository.save(visit);
+	}
+
+	/**
+	 * Checks if an HIV infant has at least one visit.
+	 *
+	 * @param infantId the infant ID
+	 * @return {@code true} if the infant has visits, {@code false} otherwise
+	 * @throws OHServiceException if an error occurs during the search
+	 */
+	public boolean hasVisits(Integer infantId) throws OHServiceException {
+		return repository.existsByHivInfant_Id(infantId);
 	}
 
 	/**
@@ -130,5 +142,18 @@ public class HIVVisitIoOperations {
 		LocalDateTime dateFrom,
 		LocalDateTime dateTo) throws OHServiceException {
 		return repository.findByInfantIdAndDateRange(infantId, dateFrom, dateTo);
+	}
+
+	/**
+	 * Count HIV follow-up visits within a date range whose PCR result matches the given value.
+	 *
+	 * @param dateFrom the start date for the range
+	 * @param dateTo the end date for the range
+	 * @param pcrResult the PCR result to match
+	 * @return the number of matching visits
+	 * @throws OHServiceException if an error occurs during the search operation
+	 */
+	public long countByVisitDateBetweenAndPcrResult(LocalDateTime dateFrom, LocalDateTime dateTo, PCRResult pcrResult) throws OHServiceException {
+		return repository.countByVisitDateBetweenAndPcrResult(dateFrom, dateTo, pcrResult);
 	}
 }

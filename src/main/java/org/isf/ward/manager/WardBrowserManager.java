@@ -79,6 +79,12 @@ public class WardBrowserManager {
 		if (description.isEmpty()) {
 			errors.add(new OHExceptionMessage(MessageBundle.getMessage("angal.common.pleaseinsertavaliddescription.msg")));
 		}
+		if (!description.isEmpty() && ioOperations.findAll().stream()
+			.anyMatch(item -> !item.getCode().equalsIgnoreCase(key)
+				&& item.getDescription() != null
+				&& item.getDescription().trim().equalsIgnoreCase(description.trim()))) {
+			errors.add(new OHExceptionMessage(MessageBundle.getMessage("angal.common.descriptionalreadyinuse.msg")));
+		}
 		if (ward.getBeds() < 0) {
 			errors.add(new OHExceptionMessage(MessageBundle.getMessage("angal.ward.thenumberofbedsmustbepositive.msg")));
 		}

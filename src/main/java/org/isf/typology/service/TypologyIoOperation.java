@@ -95,6 +95,10 @@ public class TypologyIoOperation {
 		return repository.existsByCodeIgnoreCase(code);
 	}
 
+	public List<Typology> getByDescription(String description) throws OHServiceException {
+		return repository.findByDescriptionIgnoreCaseTrimmed(description);
+	}
+
 	/**
 	 * Create a new {@link Typology}.
 	 *

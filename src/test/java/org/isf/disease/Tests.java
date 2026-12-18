@@ -164,9 +164,7 @@ class Tests extends OHCoreTestCase {
 		String code = setupTestDisease(false);
 		Disease foundDisease = diseaseIoOperation.getDiseaseByCode(code);
 		diseaseIoOperation.deleteDisease(foundDisease);
-		assertThat(foundDisease.getIpdInInclude()).isFalse();
-		assertThat(foundDisease.getIpdOutInclude()).isFalse();
-		assertThat(foundDisease.getOpdInclude()).isFalse();
+		assertThat(foundDisease.getActive()).isZero();
 	}
 
 	@Test
@@ -174,9 +172,7 @@ class Tests extends OHCoreTestCase {
 		String code = setupTestDisease(false);
 		Disease foundDisease = diseaseIoOperation.getDiseaseByCode(code);
 		diseaseIoOperation.deleteDisease(foundDisease);
-		assertThat(foundDisease.getIpdInInclude()).isFalse();
-		assertThat(foundDisease.getIpdOutInclude()).isFalse();
-		assertThat(foundDisease.getOpdInclude()).isFalse();
+		assertThat(foundDisease.getActive()).isZero();
 	}
 
 	@Test
@@ -277,9 +273,7 @@ class Tests extends OHCoreTestCase {
 		String code = setupTestDisease(false);
 		Disease foundDisease = diseaseBrowserManager.getDiseaseByCode(code);
 		diseaseBrowserManager.deleteDisease(foundDisease);
-		assertThat(foundDisease.getIpdInInclude()).isFalse();
-		assertThat(foundDisease.getIpdOutInclude()).isFalse();
-		assertThat(foundDisease.getOpdInclude()).isFalse();
+		assertThat(foundDisease.getActive()).isZero();
 	}
 
 	@Test
@@ -287,9 +281,17 @@ class Tests extends OHCoreTestCase {
 		String code = setupTestDisease(false);
 		Disease foundDisease = diseaseBrowserManager.getDiseaseByCode(code);
 		diseaseBrowserManager.deleteDisease(foundDisease);
-		assertThat(foundDisease.getIpdInInclude()).isFalse();
-		assertThat(foundDisease.getIpdOutInclude()).isFalse();
-		assertThat(foundDisease.getOpdInclude()).isFalse();
+		assertThat(foundDisease.getActive()).isZero();
+	}
+
+	@Test
+	void testMgrReactivateDisease() throws Exception {
+		String code = setupTestDisease(false);
+		Disease foundDisease = diseaseBrowserManager.getDiseaseByCode(code);
+		diseaseBrowserManager.deleteDisease(foundDisease);
+		foundDisease.setActive(1);
+		diseaseBrowserManager.updateDisease(foundDisease);
+		assertThat(diseaseBrowserManager.getDiseaseByCode(code).getActive()).isOne();
 	}
 
 	@Test

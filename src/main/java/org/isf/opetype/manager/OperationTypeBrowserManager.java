@@ -113,6 +113,11 @@ public class OperationTypeBrowserManager {
 		}
 		if (description == null || description.isEmpty()) {
 			errors.add(new OHExceptionMessage(MessageBundle.getMessage("angal.common.pleaseinsertavaliddescription.msg")));
+		} else if (errors.isEmpty() && getOperationType().stream()
+			.anyMatch(item -> !item.getCode().equalsIgnoreCase(key)
+				&& item.getDescription() != null
+				&& item.getDescription().trim().equalsIgnoreCase(description.trim()))) {
+			errors.add(new OHExceptionMessage(MessageBundle.getMessage("angal.common.descriptionalreadyinuse.msg")));
 		}
 		if (!errors.isEmpty()) {
 			throw new OHDataValidationException(errors);

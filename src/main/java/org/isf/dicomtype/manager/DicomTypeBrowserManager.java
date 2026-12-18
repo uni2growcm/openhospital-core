@@ -79,6 +79,11 @@ public class DicomTypeBrowserManager {
 		}
 		if (description.isEmpty()) {
 			errors.add(new OHExceptionMessage(MessageBundle.getMessage("angal.common.pleaseinsertavaliddescription.msg")));
+		} else if (errors.isEmpty() && getDicomType().stream()
+			.anyMatch(item -> !item.getDicomTypeID().equalsIgnoreCase(key)
+				&& item.getDicomTypeDescription() != null
+				&& item.getDicomTypeDescription().trim().equalsIgnoreCase(description.trim()))) {
+			errors.add(new OHExceptionMessage(MessageBundle.getMessage("angal.common.descriptionalreadyinuse.msg")));
 		}
 		if (insert && isCodePresent(dicomType.getDicomTypeID())) {
 			throw new OHDataIntegrityViolationException(new OHExceptionMessage(MessageBundle.getMessage("angal.common.thecodeisalreadyinuse.msg")));
