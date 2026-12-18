@@ -64,6 +64,11 @@ public class DeliveryResultTypeBrowserManager {
 		}
 		if (description.isEmpty()) {
 			errors.add(new OHExceptionMessage(MessageBundle.getMessage("angal.common.pleaseinsertavaliddescription.msg")));
+		} else if (errors.isEmpty() && getDeliveryResultType().stream()
+			.anyMatch(item -> !item.getCode().equalsIgnoreCase(key)
+				&& item.getDescription() != null
+				&& item.getDescription().trim().equalsIgnoreCase(description.trim()))) {
+			errors.add(new OHExceptionMessage(MessageBundle.getMessage("angal.common.descriptionalreadyinuse.msg")));
 		}
 		if (insert && isCodePresent(key)) {
 			throw new OHDataIntegrityViolationException(new OHExceptionMessage(MessageBundle.getMessage("angal.common.thecodeisalreadyinuse.msg")));

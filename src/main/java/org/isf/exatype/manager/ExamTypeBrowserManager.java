@@ -60,6 +60,11 @@ public class ExamTypeBrowserManager {
 		}
 		if (description.isEmpty()) {
 			errors.add(new OHExceptionMessage(MessageBundle.getMessage("angal.common.pleaseinsertavaliddescription.msg")));
+		} else if (errors.isEmpty() && getExamType().stream()
+			.anyMatch(item -> !item.getCode().equalsIgnoreCase(key)
+				&& item.getDescription() != null
+				&& item.getDescription().trim().equalsIgnoreCase(description.trim()))) {
+			errors.add(new OHExceptionMessage(MessageBundle.getMessage("angal.common.descriptionalreadyinuse.msg")));
 		}
 		if (insert && isCodePresent(examType.getCode())) {
 			throw new OHDataIntegrityViolationException(new OHExceptionMessage(MessageBundle.getMessage("angal.common.thecodeisalreadyinuse.msg")));

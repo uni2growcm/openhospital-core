@@ -44,6 +44,9 @@ public interface TypologyIoOperationRepository extends JpaRepository<Typology, S
 
 	boolean existsByCodeIgnoreCase(String code);
 
+	@Query("select t from Typology t where lower(trim(t.description)) = lower(trim(:description))")
+	List<Typology> findByDescriptionIgnoreCaseTrimmed(@Param("description") String description);
+
 	@Query("""
     SELECT t FROM Typology t
     WHERE (:family IS NULL OR t.family = :family)

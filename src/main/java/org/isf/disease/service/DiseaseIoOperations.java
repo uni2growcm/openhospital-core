@@ -190,9 +190,7 @@ public class DiseaseIoOperations {
 	 * @throws OHServiceException if an error occurred during the delete operation.
 	 */
 	public void deleteDisease(Disease disease) throws OHServiceException {
-		disease.setOpdInclude(false);
-		disease.setIpdInInclude(false);
-		disease.setIpdOutInclude(false);
+		disease.setActive(0);
 		repository.save(disease);
 	}
 

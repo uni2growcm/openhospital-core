@@ -26,7 +26,9 @@ import jakarta.persistence.EntityNotFoundException;
 import org.isf.articlefamily.model.ArticleFamily;
 import org.isf.articlefamily.service.ArticleFamilyIoOperations;
 import org.isf.generaldata.MessageBundle;
+import org.isf.utils.exception.OHDataValidationException;
 import org.isf.utils.exception.OHServiceException;
+import org.isf.utils.exception.model.OHExceptionMessage;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -96,6 +98,7 @@ public class ArticleFamilyBrowserManager {
 	 * @throws OHServiceException when fails to save the article family.
 	 */
 	public ArticleFamily saveArticleFamily(ArticleFamily articleFamily) throws OHServiceException {
+		validateArticleFamily(articleFamily);
 		return ioOperations.saveArticleFamily(articleFamily);
 	}
 
@@ -107,7 +110,29 @@ public class ArticleFamilyBrowserManager {
 	 * @throws OHServiceException when fails to update the article family.
 	 */
 	public ArticleFamily updateArticleFamily(ArticleFamily articleFamily) throws OHServiceException {
+		validateArticleFamily(articleFamily);
 		return ioOperations.updateArticleFamily(articleFamily);
+	}
+
+	private void validateArticleFamily(ArticleFamily articleFamily) throws OHServiceException {
+		String description = articleFamily.getDescription();
+		if (description == null || description.trim().isEmpty()) {
+			throw new OHDataValidationException(List.of(
+				new OHExceptionMessage(MessageBundle.getMessage("angal.articlefamily.description.required.msg"))
+			));
+		}
+		if (!isDescriptionUnique(description.trim(), articleFamily.getId())) {
+			throw new OHDataValidationException(List.of(
+				new OHExceptionMessage(MessageBundle.getMessage("angal.common.descriptionalreadyinuse.msg"))
+			));
+		}
+	}
+
+	public boolean isDescriptionUnique(String description, Integer excludeId) throws OHServiceException {
+		return ioOperations.getAllArticleFamilies().stream()
+			.noneMatch(item -> (excludeId == null || !excludeId.equals(item.getId()))
+				&& item.getDescription() != null
+				&& item.getDescription().trim().equalsIgnoreCase(description.trim()));
 	}
 
 	/**
