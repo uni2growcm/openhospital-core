@@ -25,6 +25,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import org.isf.hiv.model.HIVVisit;
+import org.isf.hiv.model.HIVVisit.PCRResult;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -38,6 +39,18 @@ public interface HIVVisitIoOperationRepository extends JpaRepository<HIVVisit, I
 	List<HIVVisit> findByHivInfant_IdOrderByVisitDateDesc(Integer infantId);
 
 	Page<HIVVisit> findByHivInfant_Id(Integer infantId, Pageable pageable);
+
+	@Query("SELECT v FROM HIVVisit v WHERE v.hivInfant.id = :infantId "
+		+ "AND (:dateFrom IS NULL OR v.visitDate >= :dateFrom) "
+		+ "AND (:dateTo IS NULL OR v.visitDate <= :dateTo) "
+		+ "AND (:pcrResult IS NULL OR v.pcrResult = :pcrResult) "
+		+ "ORDER BY v.visitDate DESC")
+	Page<HIVVisit> searchByFilters(
+		@Param("infantId") Integer infantId,
+		@Param("dateFrom") LocalDateTime dateFrom,
+		@Param("dateTo") LocalDateTime dateTo,
+		@Param("pcrResult") PCRResult pcrResult,
+		Pageable pageable);
 
 	@Query("SELECT v FROM HIVVisit v WHERE v.hivInfant.id = :infantId "
 		+ "AND (:dateFrom IS NULL OR v.visitDate >= :dateFrom) "

@@ -43,7 +43,7 @@ import org.isf.hiv.service.HIVVisitIoOperations;
 import org.isf.patient.TestPatient;
 import org.isf.patient.model.Patient;
 import org.isf.patient.service.PatientIoOperationRepository;
-import org.isf.utils.exception.OHDataIntegrityViolationException;
+import org.isf.utils.exception.OHServiceException;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -58,6 +58,16 @@ class HIVTests extends OHCoreTestCase {
 	private static TestHIVInfant testHIVInfant;
 	private static TestHIVVisit testHIVVisit;
 	private static TestPatient testPatient;
+
+	private Patient savePatient() throws Exception {
+		Patient patient = testPatient.setup(false);
+		return patientIoOperationRepository.save(patient);
+	}
+
+	private Patient saveMother() throws Exception {
+		Patient mother = testPatient.setup(false);
+		return patientIoOperationRepository.save(mother);
+	}
 
 	@Autowired
 	HIVInfantIoOperations hivInfantIoOperations;
@@ -90,10 +100,10 @@ class HIVTests extends OHCoreTestCase {
 
 	@Test
 	void testHIVInfantCRUD() throws Exception {
-		Patient patient = testPatient.setup(false);
-		patient = patientIoOperationRepository.save(patient);
+		Patient patient = savePatient();
+		Patient mother = saveMother();
 
-		HIVInfant infant = testHIVInfant.setup(patient, null, HIVInfantStatus.ACTIVE, false);
+		HIVInfant infant = testHIVInfant.setup(patient, mother, HIVInfantStatus.ACTIVE, false);
 		infant = hivInfantManager.newInfant(infant);
 
 		assertThat(infant).isNotNull();
@@ -120,11 +130,11 @@ class HIVTests extends OHCoreTestCase {
 
 	@Test
 	void testHIVInfantPagination() throws Exception {
-		Patient patient = testPatient.setup(false);
-		patient = patientIoOperationRepository.save(patient);
+		Patient patient = savePatient();
+		Patient mother = saveMother();
 
 		for (int i = 0; i < 5; i++) {
-			HIVInfant infant = testHIVInfant.setup(patient, null, HIVInfantStatus.ACTIVE, false);
+			HIVInfant infant = testHIVInfant.setup(patient, mother, HIVInfantStatus.ACTIVE, false);
 			hivInfantIoOperationRepository.save(infant);
 		}
 
@@ -137,10 +147,10 @@ class HIVTests extends OHCoreTestCase {
 
 	@Test
 	void testHIVInfantFilters() throws Exception {
-		Patient patient = testPatient.setup(false);
-		patient = patientIoOperationRepository.save(patient);
+		Patient patient = savePatient();
+		Patient mother = saveMother();
 
-		HIVInfant infant = testHIVInfant.setup(patient, null, HIVInfantStatus.ACTIVE, false);
+		HIVInfant infant = testHIVInfant.setup(patient, mother, HIVInfantStatus.ACTIVE, false);
 		infant.setFeedingType(FeedingType.MATERNAL);
 		infant = hivInfantIoOperationRepository.save(infant);
 
@@ -159,32 +169,102 @@ class HIVTests extends OHCoreTestCase {
 	}
 
 	@Test
+	void testHIVInfantAndVisitSearchFilters() throws Exception {
+		Patient patient = savePatient();
+		Patient mother = saveMother();
+		patient.setFirstName("Amina");
+		patient.setSecondName("Junior");
+		patient.setBirthDate(LocalDate.now().minusMonths(12));
+
+		HIVInfant infant = testHIVInfant.setup(patient, mother, HIVInfantStatus.ACTIVE, false);
+		infant.setFeedingType(FeedingType.MATERNAL);
+		infant = hivInfantManager.newInfant(infant);
+
+		LocalDate today = LocalDate.now();
+		Page<HIVInfant> unfilteredPage = hivInfantManager.searchInfantsByFilters(
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			PageRequest.of(0, 10));
+		assertThat(unfilteredPage.getTotalElements()).isEqualTo(1);
+
+		Page<HIVInfant> ageFilteredPage = hivInfantManager.searchInfantsByFilters(
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			null,
+			today,
+			today.minusMonths(25),
+			PageRequest.of(0, 10));
+		assertThat(ageFilteredPage.getTotalElements()).isEqualTo(1);
+
+		Page<HIVInfant> infantPage = hivInfantManager.searchInfantsByFilters(
+			"Amina",
+			HIVInfantStatus.ACTIVE,
+			FeedingType.MATERNAL,
+			null,
+			null,
+			null,
+			null,
+			today,
+			today.minusMonths(25),
+			PageRequest.of(0, 10));
+
+		assertThat(infantPage.getTotalElements()).isEqualTo(1);
+
+		HIVVisit visit = testHIVVisit.setup(infant, PCRResult.NEGATIVE, false);
+		visit.setVisitDate(LocalDateTime.now().minusDays(1));
+		visit.setNextAppointmentDate(LocalDate.now().plusDays(1));
+		hivVisitManager.newVisit(visit);
+
+		Page<HIVVisit> visitPage = hivVisitManager.searchVisitsByFilters(
+			infant.getId(),
+			LocalDateTime.now().minusDays(2),
+			LocalDateTime.now(),
+			PCRResult.NEGATIVE,
+			PageRequest.of(0, 10));
+
+		assertThat(visitPage.getTotalElements()).isEqualTo(1);
+	}
+
+	@Test
 	void testHIVInfantValidationPatientNull() throws Exception {
 		HIVInfant infant = testHIVInfant.setup(null, null, HIVInfantStatus.ACTIVE, false);
 		infant.setPatient(null);
 
 		assertThatThrownBy(() -> hivInfantManager.newInfant(infant))
-			.isInstanceOf(OHDataIntegrityViolationException.class);
+			.isInstanceOf(OHServiceException.class)
+			.hasMessageContaining("maternity.hiv.parent_required");
 	}
 
 	@Test
 	void testHIVInfantValidationRegistrationDateNull() throws Exception {
-		Patient patient = testPatient.setup(false);
-		patient = patientIoOperationRepository.save(patient);
+		Patient patient = savePatient();
+		Patient mother = saveMother();
 
-		HIVInfant infant = testHIVInfant.setup(patient, null, HIVInfantStatus.ACTIVE, false);
+		HIVInfant infant = testHIVInfant.setup(patient, mother, HIVInfantStatus.ACTIVE, false);
 		infant.setRegistrationDate(null);
 
 		assertThatThrownBy(() -> hivInfantManager.newInfant(infant))
-			.isInstanceOf(OHDataIntegrityViolationException.class);
+			.isInstanceOf(OHServiceException.class)
+			.hasMessageContaining("maternity.hiv.registration_future_error");
 	}
 
 	@Test
 	void testHIVVisitCRUD() throws Exception {
-		Patient patient = testPatient.setup(false);
-		patient = patientIoOperationRepository.save(patient);
+		Patient patient = savePatient();
+		Patient mother = saveMother();
 
-		HIVInfant infant = testHIVInfant.setup(patient, null, HIVInfantStatus.ACTIVE, false);
+		HIVInfant infant = testHIVInfant.setup(patient, mother, HIVInfantStatus.ACTIVE, false);
 		infant = hivInfantManager.newInfant(infant);
 
 		HIVVisit visit = testHIVVisit.setup(infant, PCRResult.NEGATIVE, false);
@@ -214,10 +294,10 @@ class HIVTests extends OHCoreTestCase {
 
 	@Test
 	void testHIVVisitPagination() throws Exception {
-		Patient patient = testPatient.setup(false);
-		patient = patientIoOperationRepository.save(patient);
+		Patient patient = savePatient();
+		Patient mother = saveMother();
 
-		HIVInfant infant = testHIVInfant.setup(patient, null, HIVInfantStatus.ACTIVE, false);
+		HIVInfant infant = testHIVInfant.setup(patient, mother, HIVInfantStatus.ACTIVE, false);
 		infant = hivInfantManager.newInfant(infant);
 
 		for (int i = 0; i < 5; i++) {
@@ -234,10 +314,10 @@ class HIVTests extends OHCoreTestCase {
 
 	@Test
 	void testHIVVisitDateRange() throws Exception {
-		Patient patient = testPatient.setup(false);
-		patient = patientIoOperationRepository.save(patient);
+		Patient patient = savePatient();
+		Patient mother = saveMother();
 
-		HIVInfant infant = testHIVInfant.setup(patient, null, HIVInfantStatus.ACTIVE, false);
+		HIVInfant infant = testHIVInfant.setup(patient, mother, HIVInfantStatus.ACTIVE, false);
 		infant = hivInfantManager.newInfant(infant);
 
 		LocalDateTime now = LocalDateTime.now();
@@ -261,16 +341,17 @@ class HIVTests extends OHCoreTestCase {
 
 	@Test
 	void testHIVVisitValidationDateNull() throws Exception {
-		Patient patient = testPatient.setup(false);
-		patient = patientIoOperationRepository.save(patient);
+		Patient patient = savePatient();
+		Patient mother = saveMother();
 
-		HIVInfant infant = testHIVInfant.setup(patient, null, HIVInfantStatus.ACTIVE, false);
+		HIVInfant infant = testHIVInfant.setup(patient, mother, HIVInfantStatus.ACTIVE, false);
 		infant = hivInfantManager.newInfant(infant);
 
 		HIVVisit visit = testHIVVisit.setup(infant, PCRResult.NEGATIVE, false);
 		visit.setVisitDate(null);
 
 		assertThatThrownBy(() -> hivVisitManager.newVisit(visit))
-			.isInstanceOf(OHDataIntegrityViolationException.class);
+			.isInstanceOf(OHServiceException.class)
+			.hasMessageContaining("maternity.hiv.visit_date_required");
 	}
 }

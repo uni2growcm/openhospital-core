@@ -22,11 +22,16 @@
 package org.isf.hiv.service;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import org.isf.hiv.model.HIVInfant;
 import org.isf.hiv.model.HIVInfant.HIVInfantStatus;
 import org.isf.hiv.model.HIVInfant.FeedingType;
+import org.isf.patient.model.Patient;
 import org.isf.utils.db.TranslateOHServiceException;
 import org.isf.utils.exception.OHServiceException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,6 +39,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Predicate;
 
 /**
  * Service class for HIV infant database operations.
@@ -58,6 +67,7 @@ public class HIVInfantIoOperations {
 	 * @throws OHServiceException if an error occurs during the save operation
 	 */
 	public HIVInfant saveInfant(HIVInfant infant) throws OHServiceException {
+		validateInfant(infant);
 		return repository.save(infant);
 	}
 
@@ -69,7 +79,30 @@ public class HIVInfantIoOperations {
 	 * @throws OHServiceException if an error occurs during the update operation
 	 */
 	public HIVInfant updateInfant(HIVInfant infant) throws OHServiceException {
+		validateInfant(infant);
 		return repository.save(infant);
+	}
+
+	private void validateInfant(HIVInfant infant) {
+		if (infant.getPatient() == null || infant.getMother() == null) {
+			throw new IllegalArgumentException("maternity.hiv.parent_required");
+		}
+		if (infant.getPatient().getCode().equals(infant.getMother().getCode())) {
+			throw new IllegalArgumentException("maternity.hiv.parent_same_as_patient");
+		}
+		if (infant.getRegistrationDate() == null || infant.getRegistrationDate().isAfter(LocalDateTime.now())) {
+			throw new IllegalArgumentException("maternity.hiv.registration_future_error");
+		}
+		if (infant.getStatus() == null) {
+			throw new IllegalArgumentException("maternity.hiv.status_required");
+		}
+		if (infant.getGestationalAge() != null && (infant.getGestationalAge() < 0 || infant.getGestationalAge() > 42)) {
+			throw new IllegalArgumentException("maternity.hiv.gestational_age_error");
+		}
+		if (infant.getFollowUpStartDate() == null || (infant.getFollowUpEndDate() != null
+			&& infant.getFollowUpEndDate().isBefore(infant.getFollowUpStartDate()))) {
+			throw new IllegalArgumentException("maternity.hiv.follow_up_dates_error");
+		}
 	}
 
 	/**
@@ -156,5 +189,88 @@ public class HIVInfantIoOperations {
 		return repository.findByFilters(
 			patientCode, status, feedingType,
 			dateFrom, dateTo, startDateFrom, startDateTo, pageable);
+	}
+
+	public Page<HIVInfant> searchInfantsByFilters(
+		String patientSearch,
+		HIVInfantStatus status,
+		FeedingType feedingType,
+		LocalDate registrationFrom,
+		LocalDate registrationTo,
+		LocalDate followUpFrom,
+		LocalDate followUpTo,
+		LocalDate oldestBirthDate,
+		LocalDate newestBirthDate,
+		Pageable pageable) throws OHServiceException {
+		return repository.findAll((root, query, criteriaBuilder) -> {
+			List<Predicate> predicates = new ArrayList<>();
+			Join<HIVInfant, Patient> patient = root.join("patient");
+
+			if (patientSearch != null && !patientSearch.isBlank()) {
+				String search = patientSearch.trim().toLowerCase(Locale.ROOT);
+				String exactSearch = patientSearch.trim();
+				String pattern = "%" + search + "%";
+				Join<HIVInfant, Patient> mother = root.join("mother", JoinType.LEFT);
+				List<Predicate> searchPredicates = new ArrayList<>();
+				searchPredicates.add(
+					criteriaBuilder.like(
+						criteriaBuilder.lower(criteriaBuilder.concat(
+							criteriaBuilder.concat(patient.get("firstName"), " "),
+							patient.get("secondName"))),
+						pattern));
+				searchPredicates.add(criteriaBuilder.like(
+						criteriaBuilder.lower(criteriaBuilder.concat(
+							criteriaBuilder.concat(mother.get("firstName"), " "),
+							mother.get("secondName"))),
+						pattern));
+				try {
+					Integer patientCode = Integer.valueOf(exactSearch);
+					searchPredicates.add(criteriaBuilder.equal(patient.get("code"), patientCode));
+					searchPredicates.add(criteriaBuilder.equal(mother.get("code"), patientCode));
+				} catch (NumberFormatException ignored) {
+					// Patient IDs are optional search terms; non-numeric input matches names only.
+				}
+				predicates.add(criteriaBuilder.or(searchPredicates.toArray(Predicate[]::new)));
+			}
+			if (status != null) {
+				predicates.add(criteriaBuilder.equal(root.get("status"), status));
+			}
+			if (feedingType != null) {
+				predicates.add(criteriaBuilder.equal(root.get("feedingType"), feedingType));
+			}
+			if (registrationFrom != null) {
+				predicates.add(criteriaBuilder.greaterThanOrEqualTo(
+					root.get("registrationDate"),
+					registrationFrom.atStartOfDay()));
+			}
+			if (registrationTo != null) {
+				predicates.add(criteriaBuilder.lessThanOrEqualTo(
+					root.get("registrationDate"),
+					registrationTo.atTime(LocalTime.MAX)));
+			}
+			if (followUpFrom != null) {
+				predicates.add(criteriaBuilder.greaterThanOrEqualTo(
+					root.get("followUpStartDate"),
+					followUpFrom));
+			}
+			if (followUpTo != null) {
+				predicates.add(criteriaBuilder.lessThanOrEqualTo(
+					root.get("followUpStartDate"),
+					followUpTo));
+			}
+			if (oldestBirthDate != null) {
+				predicates.add(criteriaBuilder.lessThanOrEqualTo(
+					patient.get("birthDate"),
+					oldestBirthDate));
+			}
+			if (newestBirthDate != null) {
+				predicates.add(criteriaBuilder.greaterThan(
+					patient.get("birthDate"),
+					newestBirthDate));
+			}
+
+			query.orderBy(criteriaBuilder.desc(root.get("registrationDate")));
+			return criteriaBuilder.and(predicates.toArray(Predicate[]::new));
+		}, pageable);
 	}
 }
